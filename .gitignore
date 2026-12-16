@@ -1,5 +1,5 @@
 build/
-nocamera
+nocamera.app/
 .build.log
 .DS_Store
 dist/

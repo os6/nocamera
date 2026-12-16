@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #root { position: relative; width: 1920px; height: 1080px; background: #000; color: #fff; font-family: "Outfit", sans-serif; }
+  svg { position: absolute; left: 0; top: 0; }
+  .title { position: absolute; left: 120px; top: 96px; font-size: 56px; font-weight: 600; letter-spacing: -0.02em; }
+  .tag { position: absolute; right: 120px; top: 110px; font-size: 28px; color: #8a8a8a; }
+  .lbl { font-size: 30px; font-weight: 500; fill: #fff; }
+  .small { font-size: 28px; fill: #9a9a9a; }
+  #caption { position: absolute; left: 120px; right: 120px; bottom: 60px; font-size: 36px; line-height: 1.35; color: #e8e8e8; opacity: 0; }
+  #eq { position: absolute; left: 1100px; top: 300px; font-size: 38px; font-weight: 500; }
+  .eq { opacity: 0; height: 60px; white-space: nowrap; }
+  #hex { position: absolute; left: 1100px; top: 812px; font-size: 64px; font-weight: 600; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="18" data-width="1920" data-height="1080">
+  <div class="title">how nocamera reads a color</div>
+  <div class="tag">illustration · not a recording</div>
+
+  <svg viewBox="0 0 1920 1080" width="1920" height="1080">
+    <g id="rig">
+      <g id="labels">
+        <text x="1010" y="262" class="lbl">sensor</text>
+        <text x="1100" y="448" class="lbl">object</text>
+        <text x="1390" y="735" class="lbl">screen</text>
+      </g>
+      <g id="sensorG">
+        <circle cx="960" cy="250" r="28" fill="#0d0d0d" stroke="#fff" stroke-width="3"/>
+        <circle cx="960" cy="250" r="9" fill="#fff"/>
+      </g>
+      <text id="readout" x="900" y="262" text-anchor="end" font-size="28" font-weight="500" fill="#fff"></text>
+      <rect id="obj" x="850" y="380" width="220" height="120" rx="34" fill="#D42E3F"/>
+      <rect id="screen" x="560" y="640" width="800" height="150" rx="18" fill="#1c1c1c" stroke="#fff" stroke-width="2"/>
+      <g id="photonsW"></g>
+      <g id="photonsR"></g>
+      <g id="bar">
+        <text x="560" y="832" class="small">scan, slowed down. the real one takes 1.45 s</text>
+        <rect x="560" y="860" width="800" height="8" fill="#222"/>
+        <rect x="560" y="860" width="303" height="8" fill="#fff"/>
+        <rect x="863" y="860" width="249" height="8" fill="#555"/>
+        <rect x="1112" y="860" width="248" height="8" fill="#fff"/>
+        <circle id="head" cx="560" cy="864" r="10" fill="#fff"/>
+        <text x="711" y="905" text-anchor="middle" class="small">white</text>
+        <text x="987" y="905" text-anchor="middle" class="small">black</text>
+        <text x="1236" y="905" text-anchor="middle" class="small">white</text>
+      </g>
+    </g>
+    <rect id="chip" x="1100" y="520" width="260" height="260" rx="20" fill="#141414" stroke="#333" stroke-width="2" opacity="0"/>
+  </svg>
+
+  <div id="eq">
+    <div class="eq">bounced = average(white, white) − black</div>
+    <div class="eq">minus the screen's own light, ÷ white paper</div>
+    <div class="eq">XYZ → sRGB → hex</div>
+  </div>
+  <div id="hex">#D42E3F</div>
+  <div id="caption"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+const NS = "http://www.w3.org/2000/svg";
+
+// the parts appear
+tl.from(".title", { opacity: 0, y: 14, duration: 0.6, ease: "power2.out" }, 0);
+tl.from(".tag", { opacity: 0, duration: 0.6 }, 0.2);
+tl.from("#screen", { opacity: 0, duration: 0.5 }, 0.3);
+tl.from("#sensorG", { opacity: 0, duration: 0.5 }, 0.6);
+tl.from("#obj", { opacity: 0, y: 24, duration: 0.6, ease: "power2.out" }, 0.9);
+tl.from("#labels", { opacity: 0, duration: 0.6 }, 1.2);
+
+// the screen is the lamp, then the scan: white 8.0-9.1, black 9.1-10.0, white 10.0-10.9
+tl.to("#screen", { fill: "#ffffff", duration: 0.4, ease: "power2.out" }, 3.0);
+tl.set("#screen", { fill: "#000000" }, 9.1);
+tl.set("#screen", { fill: "#ffffff" }, 10.0);
+tl.to("#screen", { fill: "#1c1c1c", duration: 0.4 }, 11.2);
+
+// the sensor's readings and the playhead, in step with the flash
+tl.set("#readout", { textContent: "white reading" }, 8.0);
+tl.set("#readout", { textContent: "black reading" }, 9.1);
+tl.set("#readout", { textContent: "white reading" }, 10.0);
+tl.set("#readout", { textContent: "" }, 11.2);
+tl.to("#head", { x: 800, duration: 2.9, ease: "none" }, 8.0);
+
+// light: white goes from the screen to the object, red comes back to the sensor
+function emit(group, color, xs, y0, dy, start, end, every, travel) {
+  for (let t = start; t < end - 1e-6; t += every) {
+    xs.forEach((x) => {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x); c.setAttribute("cy", y0); c.setAttribute("r", 7);
+      c.setAttribute("fill", color); c.setAttribute("opacity", 0);
+      group.appendChild(c);
+      tl.set(c, { opacity: 1 }, t);
+      tl.fromTo(c, { y: 0 }, { y: dy, duration: travel, ease: "none" }, t);
+      tl.set(c, { opacity: 0 }, t + travel);
+    });
+  }
+}
+const pW = document.getElementById("photonsW"), pR = document.getElementById("photonsR");
+emit(pW, "#ffffff", [900, 960, 1020], 636, -130, 3.4, 9.1, 0.24, 0.6);
+emit(pW, "#ffffff", [900, 960, 1020], 636, -130, 10.0, 11.2, 0.24, 0.6);
+emit(pR, "#ff5a6b", [920, 960, 1000], 376, -80, 3.8, 9.1, 0.24, 0.5);
+emit(pR, "#ff5a6b", [920, 960, 1000], 376, -80, 10.0, 11.2, 0.24, 0.5);
+
+// the schematic moves left, and the arithmetic and the color appear on the right
+tl.to("#rig", { x: -460, duration: 0.9, ease: "power2.inOut" }, 11.2);
+tl.fromTo("#chip", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 11.2);
+tl.fromTo(".eq", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", stagger: 0.9 }, 12.0);
+tl.to("#chip", { fill: "#D42E3F", duration: 0.8, ease: "power1.inOut" }, 14.2);
+tl.fromTo("#hex", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 15.1);
+
+// captions, each held long enough to read
+function cap(t, text) {
+  tl.to("#caption", { opacity: 0, duration: 0.2 }, t);
+  tl.set("#caption", { textContent: text }, t + 0.2);
+  tl.to("#caption", { opacity: 1, duration: 0.35 }, t + 0.2);
+}
+cap(0.8, "hold something flat against the screen");
+cap(3.0, "the screen lights it white");
+cap(5.6, "the object sends back its own color, mostly red");
+cap(8.0, "then black: the sensor reads the room alone");
+cap(11.2, "the room's light cancels. what's left is the color");
+cap(15.2, "a red santa hat reads #D42E3F");
+
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>
