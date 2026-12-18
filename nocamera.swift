@@ -773,7 +773,9 @@ func finishScan() {
   let d = (max(w.0 - b.0, 0), max(w.1 - b.1, 0), max(w.2 - b.2, 0))
   let drift = abs(w1.1 - w2.1) / max(w.1 - b.1, 1e-6)          // the object moved if the two whites disagree
   if debug { out(String(format: "    brightness %.0f%%, headroom %.2f, room %.1f, white %.1f / %.1f, black %.1f, bounced X %.1f Y %.1f Z %.1f, drift %.0f%%, found by %@", setting * 100, edr, room, w1.1, w2.1, b.1, d.0, d.1, d.2, drift * 100, byKey ? "space" : "\(lockKind)")) }
-  if d.1 < ref.1 * 0.07 {
+  // Measuring white (W) can't be judged against the old white: a dimmer screen than the one `ref` came from
+  // bounces back less, so only an absolute floor applies then.
+  if settingWhite ? d.1 < 2 : d.1 < ref.1 * 0.07 {
     room = -1                      // nothing was there after all, so learn the room again from the lit page
     if lockKind == .probe && !byKey { probeCalibrated = true; probeDeltas = [probeLast * 1.2] }    // a probe that found "something" here shows what an empty probe looks like
     backToWatching(cool: 1.2); sfx.play("fail")
