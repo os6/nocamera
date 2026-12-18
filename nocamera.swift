@@ -677,6 +677,9 @@ var hintNow = ""
 func ease(_ x: Double) -> Double { let c = max(0, min(1, x)); return c * c * (3 - 2 * c) }
 func linV(_ c: V3) -> V3 { (lin(c.0), lin(c.1), lin(c.2)) }
 let PROMPT = "Hold something against the top of the screen", SUB = "Press it flat on the glass, right where it glows.\nThe screen blinks once, then shows its color."
+func whiteIsSet() -> Bool { UserDefaults.standard.array(forKey: "nocamera.white") != nil }
+let SET_WHITE = "Set your white first"
+let SET_WHITE_SUB = "Press W, then follow the intstructions to set a white reference.\n This is needed only once."
 func inkNow(gray: Bool = false) -> NSColor {
   if let c = chip { return ns(ink(c), gray ? 0.82 : 1) }
   return NSColor(white: gray ? 0.36 : 0.07, alpha: 1)
@@ -701,8 +704,14 @@ func scanWord(_ s: String, onBlack: Bool) {
   prompt.alphaValue = 1
 }
 func sayIdle() {
-  if chip == nil { say(PROMPT, sub: SUB); fade(arrow, 1) }
-  else { say("Hold up the next thing", gray: true); fade(arrow, 0) }
+  if chip == nil {
+    if whiteIsSet() { say(PROMPT, sub: SUB); fade(arrow, 1) }
+    else { say(SET_WHITE, sub: SET_WHITE_SUB); fade(arrow, 0) }       // first run: point at W
+  } else {
+    // after a measurement, keep a short reminder under the prompt until a white is set
+    say("Hold up the next thing", gray: true, sub: whiteIsSet() ? "" : "Colors may be off until you press W and set your white.")
+    fade(arrow, 0)
+  }
 }
 // the corner pieces and the keys take the chip's text color, or gray on the white page
 func paintChrome() {
@@ -864,6 +873,13 @@ addHint("D", "Your colors") { sfx.play("tick"); toggleDeck() }
 addHint("C", "Copy as hex, rgb or oklch") { cycleFormat() }
 func setWhite() {
   guard state == .watching || state == .hold, !overlayOpen(), !noColorShown else { return }
+  if settingWhite {                                   // pressed W again: cancel
+    settingWhite = false
+    if state == .hold { backToWatching(cool: 0.5) }
+    sfx.play("tick"); hintNow = ""; sayIdle(); return
+  }
+  if state == .hold { backToWatching(cool: 0.5) }
+  guard state == .watching || state == .hold, !overlayOpen(), !noColorShown else { return }
   if state == .hold { backToWatching(cool: 0.5) }
   sfx.play("tick"); settingWhite = true; showLabels(false); msgUntil = nil; fade(arrow, 1)
   say("Hold something white against the top of the screen", sub: "Paper, a white shirt, a napkin. Every color is then measured against it.")
@@ -875,6 +891,7 @@ func toggleSound() {
   paintHints(hintInk()); layoutHints()
 }
 addHint("M", "Sound on") { toggleSound() }
+addHint("W", "Set white") { setWhite() }
 func followOnX() {
   guard state == .watching || state == .hold else { return }
   sfx.play("tick"); NSWorkspace.shared.open(URL(string: "https://x.com/codycollier")!)
